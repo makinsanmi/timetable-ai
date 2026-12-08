@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+data/memory.db
+.pytest_cache/
+data/memory_*.db
+data/initial_admin_password.txt
+data/app.db
+data/langgraph.db*
+data/pipeline_review.db
+.streamlit/secrets.toml
+
+.venv/
+.env
+.vscode/

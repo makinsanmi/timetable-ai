@@ -1,0 +1,4 @@
+{
+  "_comment": "Staff soft preferences. The RGU dataset contains none; add entries like {\"MZ\": {\"avoid\": [[0, 9], [4, 16]]}} (day 0=Mon, clock hour).",
+  "staff": {}
+}

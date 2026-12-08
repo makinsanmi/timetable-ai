@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSDM Weekly Timetable</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an operations sheet the Timetabling Office would pin up and act on
+   IDEA an engineering datasheet for a teaching week: rooms are lanes, hours are columns
+   PICTURE the full room-by-hour occupancy grid for Mon–Fri, every session drawn to true duration
+   COLOUR cobalt title strip, white sheet, black ink; lecture cobalt, lab pale cobalt, tutorial amber; red only for clashes
+   TYPE Space Grotesk 600 for titles and figures + Inter for text
+   LAYOUT strip with title and five figures; tabs; day panels stacked full width; on phones each panel scrolls sideways */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf5);--mute:light-dark(#545b6e,#9aa3bb);--rule:light-dark(#d6dcec,#232a40);--zone:light-dark(#eef2ff,#121831);--co:#1240e0;--co2:light-dark(#dfe6ff,#1c2a66);--co2ink:light-dark(#0b2a9a,#c9d5ff);--amb:#ffb400;--red:#e8251a;--ok:light-dark(#0a7a3d,#43c47a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-n{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
+.strip{background:var(--co);color:#fff;padding:22px 0 18px}
+.strip h1{font-size:clamp(28px,4vw,44px);font-weight:700;text-wrap:balance}
+.strip p{margin:6px 0 0;color:#d9e1ff;max-width:70ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:0;margin-top:18px;border-top:1px solid #4d6ff0}
+.figs div{padding:10px 12px 0 0}
+.fig-n{font-size:clamp(26px,3.4vw,36px);font-weight:600;white-space:nowrap}
+.figs small{display:block;color:#d9e1ff;font-size:13px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+nav .wrap{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding-block:6px}
+.tab{font:600 15px Inter,sans-serif;background:none;border:0;color:var(--mute);padding:10px 12px;min-height:44px;border-radius:6px;cursor:pointer}
+.tab[aria-selected=true]{color:var(--ink);background:var(--zone);box-shadow:inset 0 -3px 0 var(--co)}
+.tab:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+.mode{margin-left:auto;font-size:13px;color:var(--mute)}
+section{padding:22px 0 40px}
+section[hidden],label[hidden]{display:none}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+select,input,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:9px 10px;min-height:44px}
+button.b{font:600 15px Inter,sans-serif;background:var(--co);color:#fff;border:0;border-radius:6px;padding:10px 16px;min-height:44px;cursor:pointer}
+button.b.ghost{background:var(--zone);color:var(--ink)}
+button.b:disabled{opacity:.45;cursor:not-allowed}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-left:auto}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.day{margin-bottom:18px}
+.day h3{font-size:20px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}
+.day h3 small{font:400 13px Inter,sans-serif;color:var(--mute)}
+.scroll{overflow-x:auto}
+.grid{display:grid;grid-template-columns:76px repeat(8,minmax(92px,1fr));min-width:820px;border-top:1px solid var(--rule)}
+.hh{font-size:13px;color:var(--mute);padding:4px 6px;border-left:1px solid var(--rule);white-space:nowrap}
+.lane{font:600 14px "Space Grotesk",sans-serif;padding:8px 6px;border-top:1px solid var(--rule);display:flex;flex-direction:column;justify-content:center}
+.lane small{font:400 12px Inter,sans-serif;color:var(--mute)}
+.cell{border-top:1px solid var(--rule);border-left:1px solid var(--rule);min-height:58px}
+.cell.lunch{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--zone) 6px 8px)}
+.cell.wed{background:var(--zone)}
+.ev{margin:3px;border-radius:5px;padding:5px 7px;font-size:13px;line-height:1.25;cursor:pointer;border:0;text-align:left;color:inherit;font-family:inherit;overflow:hidden;z-index:1}
+.ev b{font:600 14px "Space Grotesk",sans-serif;display:block}
+.ev.Lecture{background:var(--co);color:#fff}
+.ev.Lab{background:var(--co2);color:var(--co2ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--co) 45%,transparent)}
+.ev.Tutorial{background:var(--amb);color:#111}
+.ev.dim{opacity:.18}
+.ev.multi{outline:2px dashed var(--red);outline-offset:-2px}
+.ev.sel{outline:3px solid var(--red);outline-offset:1px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:22px}
+.panel{border:1px solid var(--rule);border-radius:8px;padding:16px}
+.panel h2{font-size:22px;margin-bottom:4px}
+.panel>p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.6em;gap:10px;align-items:center;font-size:14px;padding:3px 0}
+.row .t{height:16px;background:var(--zone);border-radius:3px;overflow:hidden}
+.row .t span{display:block;height:100%;background:var(--co)}
+.row .t span.warn{background:var(--amb)}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{color:var(--mute);font-weight:500}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.sev{font-weight:600;white-space:nowrap}
+.sev.warning{color:#b37800}.sev.error{color:var(--red)}.sev.info{color:var(--mute)}
+.route{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0;margin:10px 0 4px}
+.stn{display:flex;align-items:flex-start}
+.stn span{display:grid;justify-items:center;font-size:12px;color:var(--mute);width:96px;text-align:center}
+.stn span b{width:22px;height:22px;border-radius:50%;background:var(--bg);border:5px solid var(--co);margin-bottom:4px}
+.stn span em{font-style:normal;color:var(--ink);font-weight:600;font-size:13px}
+.stn+.stn::before{content:"";width:22px;height:5px;background:var(--co);margin:9px -14px 0}
+.drawer{position:fixed;right:0;top:0;bottom:0;width:min(420px,100%);background:var(--bg);border-left:1px solid var(--rule);box-shadow:-12px 0 30px rgb(0 0 0/.12);padding:20px;overflow:auto;z-index:20;transform:translateX(105%);transition:transform .2s}
+.drawer.open{transform:none}
+.drawer h2{font-size:26px}
+.kv{display:grid;grid-template-columns:7em 1fr;gap:4px 10px;font-size:14px;margin:12px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.msg{border-radius:6px;padding:10px 12px;font-size:14px;margin-top:10px}
+.msg.bad{background:color-mix(in srgb,var(--red) 12%,var(--bg));border:1px solid var(--red)}
+.msg.good{background:color-mix(in srgb,var(--ok) 12%,var(--bg));border:1px solid var(--ok)}
+.msg.note{background:var(--zone)}
+.chat{display:grid;gap:10px;max-height:460px;overflow:auto;padding:4px}
+.bubble{padding:10px 12px;border-radius:8px;white-space:pre-wrap;font-size:15px}
+.bubble.u{background:var(--co);color:#fff;justify-self:end;max-width:85%}
+.bubble.a{background:var(--zone);max-width:95%}
+.bubble small{display:block;color:var(--mute);font-size:12px;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:flex;align-items:center;gap:6px;border:1px solid var(--rule);border-radius:20px;padding:6px 10px;color:var(--ink);font-size:14px;min-height:40px}
+code{font-size:14px;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){.drawer{transition:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.mode{width:100%;margin:0}.row{grid-template-columns:6em minmax(0,1fr) 4em}}
+</style>
+</head>
+<body>
+<header class="strip"><div class="wrap">
+  <h1 id="title">CSDM weekly timetable</h1>
+  <p id="sub">Loading the latest timetable…</p>
+  <div class="figs" id="figs"></div>
+</div></header>
+<nav><div class="wrap" role="tablist">
+  <button class="tab" role="tab" data-t="tt" aria-selected="true">Timetable</button>
+  <button class="tab" role="tab" data-t="an">Analytics</button>
+  <button class="tab" role="tab" data-t="ag">Agents &amp; audit</button>
+  <button class="tab" role="tab" data-t="wi">What-if</button>
+  <button class="tab" role="tab" data-t="as">Assistant</button>
+  <button class="tab" role="tab" data-t="le">Learning</button>
+  <span class="mode" id="mode"></span>
+</div></nav>
+<main class="wrap">
+<section id="tt">
+  <div class="bar">
+    <label>View<select id="view"><option value="rooms">All rooms</option><option value="group">Student group</option><option value="staff">Staff member</option><option value="room">One room</option></select></label>
+    <label id="whoL" hidden>Show<select id="who"></select></label>
+    <label>Highlight module<select id="hl"><option value="">None</option></select></label>
+    <div class="legend"><span><i style="background:var(--co)"></i>Lecture</span><span><i style="background:var(--co2);box-shadow:inset 0 0 0 1px var(--co)"></i>Lab</span><span><i style="background:var(--amb)"></i>Tutorial</span><span><i style="background:repeating-linear-gradient(135deg,transparent 0 3px,var(--rule) 3px 5px)"></i>Lunch hour</span><span><i style="outline:2px dashed var(--red);outline-offset:-2px"></i>Combined rooms</span></div>
+  </div>
+  <div id="board"></div>
+</section>
+<section id="an" hidden><div class="cols" id="anCols"></div></section>
+<section id="ag" hidden><div class="cols" id="agCols"></div></section>
+<section id="wi" hidden>
+  <div class="cols">
+    <div class="panel"><h2>Test a change before making it</h2><p>The agents re-solve the whole week under your change and report what moves and what it costs.</p>
+      <div class="bar"><label>Lecturer away<select id="wStaff"><option value="">Nobody</option></select></label><label>On<select id="wDay"></select></label><label>From<select id="wFrom"></select></label><label>Until<select id="wTo"></select></label></div>
+      <div class="bar"><label>Close room all week<select id="wRoom"><option value="">None</option></select></label><button class="b" id="wRun">Run scenario</button></div>
+      <div id="wOut"></div></div>
+    <div class="panel"><h2>Saved versions</h2><p>Every solve and committed edit is kept with its scenario.</p><div class="scroll"><table id="runs"></table></div></div>
+  </div>
+</section>
+<section id="as" hidden>
+  <div class="panel"><h2>Ask about the timetable</h2><p>Answers are grounded in the timetable, the dataset and the timetabling policy through tool calls.</p>
+    <div class="bar"><label>Persona<select id="persona"><option value="registrar">Timetabling Office</option><option value="advisor">Student helper</option><option value="analyst">Operations analyst</option></select></label></div>
+    <div class="chat" id="chat"></div>
+    <form class="bar" id="chatF" style="margin-top:10px"><label style="flex:1">Question<input id="q" placeholder="When is CS4 free on Thursday?" autocomplete="off"></label><button class="b">Ask</button></form>
+  </div>
+</section>
+<section id="le" hidden><div class="cols">
+  <div class="panel"><h2>Rate this timetable</h2><p>Low ratings with tags raise the weight of those soft constraints in future solves.</p>
+    <form id="fbF"><div class="bar"><label>Rating<select id="rating"><option>5</option><option>4</option><option selected>3</option><option>2</option><option>1</option></select></label></div>
+    <div class="chips" id="tags"></div>
+    <label style="margin-top:10px">Comment<textarea id="cmt" rows="3"></textarea></label>
+    <div class="bar" style="margin-top:10px"><button class="b">Send feedback</button><button class="b ghost" type="button" id="learn">Apply learning</button></div></form>
+    <div id="fbOut"></div></div>
+  <div class="panel"><h2>Soft-constraint weights</h2><p>Weights used by the optimisation agent in this run.</p><div id="weights"></div></div>
+</div></section>
+</main>
+<aside class="drawer" id="drawer" aria-label="Session detail"></aside>
+<script>
+{
+const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const H=[9,10,11,12,13,14,15,16], hh=h=>String(h).padStart(2,'0')+':00';
+let B=null, LIVE=false, A=[], S={}, R={}, sel=null, chatLog=[];
+const TAGS={gaps:'Gaps between classes',lunch:'No lunch break',wednesday:'Wednesday afternoon',late:'Late finishes',early:'Early starts',staff_overload:'Staff overload',student_overload:'Long student days',continuity:'Lab before lecture',room_fit:'Rooms too big'};
+
+async function load(){
+  try{const r=await fetch('/api/bundle');if(!r.ok)throw 0;B=await r.json();LIVE=true}
+  catch(e){const r=await fetch('timetable.json');B=await r.json();LIVE=false}
+  init();
+}
+function init(){
+  S=Object.fromEntries(B.sessions.map(s=>[s.id,s]));R=Object.fromEntries(B.rooms.map(r=>[r.name,r]));
+  A=(B.run?.assignments||[]).map(a=>({...a}));
+  $('#mode').textContent=LIVE?'Live: connected to the agent backend':'Snapshot: solved run '+(B.run?.id||'')+' (what-if, assistant and learning need the backend)';
+  const mods=[...new Set(B.sessions.map(s=>s.module))].sort();
+  $('#hl').innerHTML+=mods.map(m=>`<option>${esc(m)}</option>`).join('');
+  $('#wStaff').innerHTML+=staff().map(p=>`<option>${esc(p)}</option>`).join('');
+  $('#wDay').innerHTML=B.days.map((d,i)=>`<option value="${i}">${d}</option>`).join('');
+  $('#wFrom').innerHTML=H.map(h=>`<option value="${h}">${hh(h)}</option>`).join('');
+  $('#wTo').innerHTML=H.map(h=>`<option value="${h+1}" ${h==16?'selected':''}>${hh(h+1)}</option>`).join('');
+  $('#wRoom').innerHTML+=B.rooms.map(r=>`<option>${esc(r.name)}</option>`).join('');
+  $('#tags').innerHTML=Object.entries(TAGS).map(([k,v])=>`<label><input type="checkbox" value="${k}">${v}</label>`).join('');
+  for(const el of ['#wRun','#learn'])$(el).disabled=!LIVE;
+  figs();board();analytics();agents();runs();weights();
+  if(!LIVE){$('#wOut').innerHTML=`<div class="msg note">This is a published snapshot. Run the backend (<code>uvicorn timetabler.api:app</code>) to re-solve scenarios. Command-line equivalent: <code>python -m timetabler.cli solve</code>.</div>`;
+    $('#chat').innerHTML=`<div class="msg note">The assistant calls Claude through the backend, so it needs the server running with Anthropic credentials. Without credentials it falls back to retrieval-only answers.</div>`}
+}
+const groups=()=>[...new Set(B.sessions.flatMap(s=>s.groups))].sort();
+const staff=()=>[...new Set(B.sessions.flatMap(s=>s.staff))].sort();
+
+function check(list){
+  const occ={},v=[];
+  for(const a of list){const s=S[a.session_id],cap=a.rooms.reduce((t,r)=>t+(R[r]?.capacity||0),0);
+    if(a.start<9||a.start+s.duration>17)v.push(`${s.module} ${s.kind} runs outside 09:00–17:00`);
+    if(cap<s.size)v.push(`${s.module} ${s.kind}: ${s.size} students but ${a.rooms.join('+')} seats ${cap}`);
+    for(let h=a.start;h<a.start+s.duration;h++){
+      for(const k of [...a.rooms.map(r=>'Room '+r),...s.staff.map(p=>'Staff '+p),...s.groups.map(g=>'Group '+g)]){
+        const key=k+'|'+a.day+'|'+h;(occ[key]=occ[key]||[]).push(s.id)}}}
+  for(const[k,ids]of Object.entries(occ))if(ids.length>1){const[w,d,h]=k.split('|');v.push(`${w} double-booked ${B.days[d]} ${hh(+h)} (${ids.join(', ')})`)}
+  return [...new Set(v)];
+}
+function figs(){
+  const k=B.run?.kpis||{}, v=check(A).length;
+  $('#sub').textContent=B.run?`Run ${B.run.id} · ${B.run.status==='OPTIMAL'?'proven optimal':'best found'} · ${B.sessions.length} sessions, ${groups().length} student groups, ${staff().length} staff, ${B.rooms.length} rooms · Mon–Fri 09:00–17:00`:'No timetable yet.';
+  const f=[[`${k.sessions_scheduled??0}/${k.sessions_total??B.sessions.length}`,'sessions placed'],[v,'hard-constraint clashes'],[B.run?.score??'–','quality score / 100'],[k.student_idle_hours??'–','student idle hours'],[k.room_hour_utilisation!=null?Math.round(k.room_hour_utilisation*100)+'%':'–','room-hours in use'],[k.mean_seat_utilisation!=null?Math.round(k.mean_seat_utilisation*100)+'%':'–','seats filled per booking']];
+  $('#figs').innerHTML=f.map(([n,l])=>`<div><span class="fig-n">${esc(n)}</span><small>${l}</small></div>`).join('');
+}
+function evHTML(a,col0){
+  const s=S[a.session_id],hl=$('#hl').value,dim=hl&&s.module!==hl;
+  return `<button class="ev ${s.kind}${dim?' dim':''}${a.rooms.length>1?' multi':''}${sel===a.session_id?' sel':''}" style="grid-column:${col0+a.start-9}/span ${s.duration}" data-id="${esc(s.id)}" title="${esc(s.module+' '+s.kind)}"><b>${esc(s.module)}</b>${esc(s.kind)} · ${esc(a.rooms.join('+'))}<br>${esc(s.groups.join(', '))}<br>${esc(s.staff.join(', '))}</button>`;
+}
+function grid(lanes){ // lanes: [{label, sub, items:[a], day}]
+  let h=`<div class="grid"><div></div>${H.map(x=>`<div class="hh">${hh(x)}</div>`).join('')}`;
+  lanes.forEach((ln,i)=>{const row=i+2;
+    h+=`<div class="lane" style="grid-row:${row}">${esc(ln.label)}<small>${esc(ln.sub||'')}</small></div>`;
+    h+=H.map((x,j)=>`<div class="cell${x===12?' lunch':''}${ln.day===2&&x>=13?' wed':''}" style="grid-row:${row};grid-column:${j+2}"></div>`).join('');
+    h+=ln.items.map(a=>evHTML(a,2).replace('style="','style="grid-row:'+row+';')).join('');});
+  return h+'</div>';
+}
+function board(){
+  const v=$('#view').value,who=$('#who').value; let out='';
+  $('#whoL').hidden=v==='rooms';
+  if(v==='rooms'){
+    out=B.days.map((d,di)=>{const items=A.filter(a=>a.day===di),hrs=items.reduce((t,a)=>t+S[a.session_id].duration,0);
+      return `<div class="day"><h3>${d}<small>${items.length} sessions · ${hrs} teaching hours</small></h3><div class="scroll">${grid(B.rooms.map(r=>({label:r.name,sub:r.capacity+' seats',day:di,items:items.filter(a=>a.rooms[0]===r.name||(a.rooms.includes(r.name)))})))}</div></div>`}).join('');
+  }else{
+    const f=a=>{const s=S[a.session_id];return v==='group'?s.groups.includes(who):v==='staff'?s.staff.includes(who):a.rooms.includes(who)};
+    const items=A.filter(f),hrs=items.reduce((t,a)=>t+S[a.session_id].duration,0);
+    out=`<div class="day"><h3>${esc(who)}<small>${items.length} sessions · ${hrs} hours a week</small></h3><div class="scroll">${grid(B.days.map((d,di)=>({label:d,day:di,items:items.filter(a=>a.day===di)})))}</div></div>`;
+  }
+  $('#board').innerHTML=out;
+}
+$('#view').onchange=()=>{const v=$('#view').value;const opts=v==='group'?groups():v==='staff'?staff():v==='room'?B.rooms.map(r=>r.name):[];
+  $('#who').innerHTML=opts.map(o=>`<option>${esc(o)}</option>`).join('');board()};
+$('#who').onchange=board;$('#hl').onchange=board;
+$('#board').onclick=e=>{const b=e.target.closest('.ev');if(b)openDrawer(b.dataset.id)};
+
+function openDrawer(id){
+  sel=id;board();const s=S[id],a=A.find(x=>x.session_id===id),exp=(B.audit.find(e=>e.event==='decision_log')&&null);
+  const cap=a.rooms.reduce((t,r)=>t+R[r].capacity,0);
+  const roomOpts=B.rooms.filter(r=>r.capacity>=s.size).map(r=>r.name);
+  if(a.rooms.length>1)roomOpts.unshift(a.rooms.join('+'));
+  $('#drawer').innerHTML=`<button class="b ghost" id="dx" style="float:right">Close</button><h2>${esc(s.module)} ${esc(s.kind)}</h2>
+  <dl class="kv"><dt>When</dt><dd>${B.days[a.day]} ${hh(a.start)}–${hh(a.start+s.duration)}</dd><dt>Room</dt><dd>${esc(a.rooms.join(' + '))} (${cap} seats)</dd><dt>Students</dt><dd>${s.size} · ${esc(s.groups.join(', '))}</dd><dt>Staff</dt><dd>${esc(s.staff.join(', '))}</dd><dt>Session id</dt><dd>${esc(s.id)}</dd></dl>
+  ${a.rooms.length>1?`<div class="msg note">No single room seats ${s.size}, so the scheduling agent booked ${esc(a.rooms.join(' and '))} together as a lecture relay. The Timetabling Office should confirm the AV link.</div>`:''}
+  <h3 style="margin-top:18px;font-size:18px">Move this session</h3>
+  <div class="bar" style="margin-top:8px"><label>Day<select id="mD">${B.days.map((d,i)=>`<option value="${i}" ${i===a.day?'selected':''}>${d}</option>`).join('')}</select></label>
+  <label>Start<select id="mS">${H.filter(h=>h+s.duration<=17).map(h=>`<option value="${h}" ${h===a.start?'selected':''}>${hh(h)}</option>`).join('')}</select></label>
+  <label>Room<select id="mR">${roomOpts.map(r=>`<option ${r===a.rooms.join('+')?'selected':''}>${esc(r)}</option>`).join('')}</select></label></div>
+  <div class="bar"><button class="b" id="mCheck">Check move</button>${LIVE?'<button class="b ghost" id="mCommit" disabled>Commit as new version</button>':''}</div><div id="mOut"></div>`;
+  $('#drawer').classList.add('open');
+  $('#dx').onclick=()=>{$('#drawer').classList.remove('open');sel=null;board()};
+  const trial=()=>A.map(x=>x.session_id===id?{...x,day:+$('#mD').value,start:+$('#mS').value,rooms:$('#mR').value.split('+')}:x);
+  $('#mCheck').onclick=()=>{const v=check(trial());
+    $('#mOut').innerHTML=v.length?`<div class="msg bad"><b>Blocked by ${v.length} hard constraint${v.length>1?'s':''}</b><br>${v.map(esc).join('<br>')}</div>`:`<div class="msg good"><b>Valid move.</b> No room, staff or student clashes${LIVE?'; you can commit it.':'.'}</div>`;
+    if($('#mCommit'))$('#mCommit').disabled=v.length>0};
+  if($('#mCommit'))$('#mCommit').onclick=async()=>{const r=await fetch('/api/move',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({session_id:id,day:+$('#mD').value,start:+$('#mS').value,rooms:$('#mR').value.split('+'),commit:true})}).then(r=>r.json());
+    $('#mOut').innerHTML=r.committed?`<div class="msg good">Saved as version ${esc(r.run_id)} (score ${esc(r.score)}).</div>`:`<div class="msg bad">${esc(JSON.stringify(r.violations))}</div>`;if(r.committed)load()};
+}
+const rows=(list,max,fmt=v=>v,warn=()=>false)=>list.map(([l,v])=>`<div class="row"><span>${esc(l)}</span><span class="t"><span class="${warn(v)?'warn':''}" style="width:${max?Math.min(100,v/max*100):0}%"></span></span><span class="v">${esc(fmt(v))}</span></div>`).join('');
+function analytics(){
+  const k=B.run?.kpis||{},dl=Object.entries(k.daily_teaching_hours||{});
+  const roomH=B.rooms.map(r=>[r.name+' ('+r.capacity+')',A.filter(a=>a.rooms.includes(r.name)).reduce((t,a)=>t+S[a.session_id].duration,0)]);
+  const topRoom=roomH.slice().sort((a,b)=>b[1]-a[1])[0]||['–',0];
+  const sl={};A.forEach(a=>S[a.session_id].staff.forEach(p=>sl[p]=(sl[p]||0)+S[a.session_id].duration));
+  const st=Object.entries(sl).sort((a,b)=>b[1]-a[1]);
+  const pen=Object.entries(B.penalties||{}).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+  const peakDay=dl.slice().sort((a,b)=>b[1]-a[1])[0];
+  $('#anCols').innerHTML=`
+  <div class="panel"><h2>${peakDay?esc(peakDay[0])+' is the busiest day':'Daily load'}</h2><p>Teaching hours per day, all groups.</p>${rows(dl,Math.max(...dl.map(d=>d[1]),1),v=>v+' h')}</div>
+  <div class="panel"><h2>${esc(topRoom[0].split(' ')[0])} is booked ${topRoom[1]} of 40 hours</h2><p>Hours booked per room out of 40 available.</p>${rows(roomH,40,v=>v+' h',v=>v>32)}</div>
+  <div class="panel"><h2>Staff contact hours</h2><p>Weekly teaching per member of staff; amber above 12 h.</p><div style="max-height:360px;overflow:auto">${rows(st,Math.max(...st.map(s=>s[1]),1),v=>v+' h',v=>v>12)}</div></div>
+  <div class="panel"><h2>Where the soft costs are</h2><p>Soft-constraint hits the optimiser could not remove. Hard constraints have zero violations.</p>${rows(pen.map(([n,v])=>[n.replace(/_/g,' '),v]),Math.max(...pen.map(p=>p[1]),1))}</div>
+  <div class="panel"><h2>Quality indicators</h2><div class="scroll"><table><tbody>${[['Sessions at lunch (12–13)',k.lunch_hour_sessions],['Wednesday-afternoon sessions',k.wednesday_pm_sessions],['Staff days over 4 h',k.staff_days_over_4h],['Longest staff day',(k.max_staff_daily_hours??'–')+' h'],['Average campus days per group',k.mean_group_campus_days],['Staff load spread (std dev, h)',k.staff_load_stdev]].map(([a,b])=>`<tr><td>${a}</td><td class="n">${esc(b??'–')}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function agents(){
+  const tr=B.audit.filter(e=>e.agent);const firstTs=tr[0]?.ts||0;
+  const order=['coordinator','audit','constraint_analysis','learning','scheduling','optimization','evaluation'];
+  const names={coordinator:'Coordinator',audit:'Audit',constraint_analysis:'Constraint analysis',learning:'Learning',scheduling:'Scheduling',optimization:'Optimisation',evaluation:'Evaluation'};
+  const seen=[...new Set(tr.map(e=>e.agent))].sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+  const an=B.analysis||{};
+  $('#agCols').innerHTML=`
+  <div class="panel" style="grid-column:1/-1"><h2>Seven agents produced this run</h2><p>Each stop is an agent; the route follows the pipeline graph.</p>
+    <div class="route">${seen.map(a=>`<div class="stn"><span><b></b><em>${names[a]||esc(a)}</em>${tr.filter(e=>e.agent===a).length} event(s)</span></div>`).join('')}</div></div>
+  <div class="panel"><h2>Data quality: ${B.issues.filter(i=>i.severity!=='info').length} warnings</h2><p>Found by the audit agent while reading the RGU dataset.</p><div class="scroll"><table class="stack"><thead><tr><th>Level</th><th>Finding</th></tr></thead><tbody>${B.issues.map(i=>`<tr><td><span class="sev ${esc(i.severity)}">${esc(i.severity)}</span></td><td>${esc(i.message)}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="panel"><h2>Constraint analysis</h2><p>Pre-solve checks: necessary conditions and tightest resources.</p>${(an.blocking||[]).map(b=>`<div class="msg bad">${esc(b)}</div>`).join('')}<ul>${(an.findings||[]).slice(0,8).map(f=>`<li>${esc(f)}</li>`).join('')}</ul>${rows((an.tightest||[]).map(t=>[t.who,t.hours]),40,v=>v+' / 40 h')}</div>
+  <div class="panel" style="grid-column:1/-1"><h2>Audit trail</h2><p>Every agent decision for run ${esc(B.run?.id||'')}.</p><div class="scroll"><table class="stack"><thead><tr><th>+s</th><th>Agent</th><th>Event</th><th>Detail</th></tr></thead><tbody>${tr.map(e=>`<tr><td class="n">${(e.ts-firstTs).toFixed(1)}</td><td>${esc(e.agent)}</td><td>${esc(e.event)}</td><td><code>${esc(JSON.stringify(e.detail)).slice(0,220)}</code></td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function runs(){$('#runs').innerHTML='<thead><tr><th>Version</th><th>Scenario</th><th>Status</th><th>Score</th></tr></thead><tbody>'+(B.runs||[]).map(r=>`<tr><td><code>${esc(r.id)}</code></td><td>${esc(r.name)}</td><td>${esc(r.status)}</td><td class="n">${esc(r.score)}</td></tr>`).join('')+'</tbody>'}
+function weights(){const w=Object.entries(B.run?.weights||{});$('#weights').innerHTML=rows(w.map(([k,v])=>[k.replace(/_/g,' '),v]),Math.max(...w.map(x=>x[1]),1))}
+
+$('#wRun').onclick=async()=>{const p=$('#wStaff').value,d=+$('#wDay').value,f=+$('#wFrom').value,t=+$('#wTo').value,room=$('#wRoom').value;
+  const body={name:[p&&`${p} away ${B.days[d]} ${hh(f)}-${hh(t)}`,room&&`${room} closed`].filter(Boolean).join(', ')||'re-solve',staff_unavailable:p?{[p]:H.filter(h=>h>=f&&h<t).map(h=>[d,h])}:{},room_closed:room?{[room]:[]}:{},time_limit_s:20};
+  $('#wOut').innerHTML='<div class="msg note">Agents are re-solving the week (about 30 seconds)…</div>';$('#wRun').disabled=true;
+  try{const r=await fetch('/api/what-if',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json());
+    const s=r.summary;const d=r.kpi_delta||{};
+    $('#wOut').innerHTML=`<div class="msg ${s.violations||s.status==='BLOCKED'||s.status==='INFEASIBLE'?'bad':'good'}"><b>${esc(body.name)}: ${esc(s.status)}</b>, score ${esc(s.score)} (baseline ${esc(r.baseline_score??'–')})${(s.blocking||[]).map(b=>'<br>'+esc(b)).join('')}</div><table>${Object.entries(d).filter(([,v])=>v).map(([k,v])=>`<tr><td>${esc(k.replace(/_/g,' '))}</td><td class="n">${v>0?'+':''}${esc(v)}</td></tr>`).join('')}</table>`;
+    load();
+  }catch(e){$('#wOut').innerHTML='<div class="msg bad">The backend did not answer.</div>'}finally{$('#wRun').disabled=false}};
+
+$('#chatF').onsubmit=async e=>{e.preventDefault();const q=$('#q').value.trim();if(!q)return;
+  if(!LIVE){$('#chat').innerHTML+=`<div class="bubble u">${esc(q)}</div><div class="bubble a">The assistant needs the backend running.</div>`;return}
+  chatLog.push({role:'user',content:q});$('#q').value='';
+  const paint=x=>{$('#chat').innerHTML=chatLog.map(m=>`<div class="bubble ${m.role==='user'?'u':'a'}">${esc(m.content)}${m.meta?`<small>${esc(m.meta)}</small>`:''}</div>`).join('')+(x||'');$('#chat').scrollTop=1e9};
+  paint('<div class="bubble a">Thinking…</div>');
+  try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:chatLog.map(({role,content})=>({role,content})),persona:$('#persona').value})}).then(r=>r.json());
+    chatLog.push({role:'assistant',content:r.reply,meta:[r.provider,r.model,(r.steps||[]).map(s=>s.tool).join(' → '),r.usage?('$'+r.usage.cost_usd):''].filter(Boolean).join(' · ')});
+  }catch(e){chatLog.push({role:'assistant',content:'The backend did not answer.'})}paint()};
+
+$('#fbF').onsubmit=async e=>{e.preventDefault();if(!LIVE){$('#fbOut').innerHTML='<div class="msg note">Feedback is stored by the backend.</div>';return}
+  const tags=[...document.querySelectorAll('#tags input:checked')].map(i=>i.value);
+  await fetch('/api/feedback',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({rating:+$('#rating').value,tags,comment:$('#cmt').value})});
+  $('#fbOut').innerHTML='<div class="msg good">Thanks: recorded against run '+esc(B.run?.id)+'.</div>'};
+$('#learn').onclick=async()=>{const r=await fetch('/api/learn',{method:'POST'}).then(r=>r.json());
+  $('#fbOut').innerHTML=`<div class="msg note">${r.changes.length?r.changes.map(c=>`${esc(c.weight)}: ${esc(c.from)} → ${esc(c.to)} (${esc(c.evidence)} reports)`).join('<br>'):'No weight changes: not enough low-rated, tagged feedback yet.'}<br>New weights apply on the next solve.</div>`};
+
+const show=t=>{document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==t)};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{show(b.dataset.t);history.replaceState(null,'','#'+b.dataset.t)});
+const h0=location.hash.slice(1);if(['tt','an','ag','wi','as','le'].includes(h0))show(h0);
+load();
+}
+</script>
+</body>
+</html>
